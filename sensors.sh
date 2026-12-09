@@ -61,6 +61,15 @@ snapshot() {
     [ -f "$GPU_DEV/fan1_input" ] && gpu_fan=$(read_rpm "$GPU_DEV/fan1_input")
   fi
 
+  if [ "$gpu_temp" = "-" ] && command -v nvidia-smi >/dev/null; then
+    local nvidia_temp
+    nvidia_temp=$(LC_ALL=C timeout 2s nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null)
+    nvidia_temp=${nvidia_temp%%$'\n'*}
+    if [[ $nvidia_temp =~ ^[[:space:]]*([0-9]+)([.][0-9]+)?[[:space:]]*$ ]]; then
+      gpu_temp=${BASH_REMATCH[1]}
+    fi
+  fi
+
   # fan1 = CPU_FAN header on super-IO chips; else first non-GPU fan found.
   if [ -n "$FAN_DEV" ]; then
     local f
